@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Text Summarizer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;700&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'outfit': ['Outfit', 'sans-serif'],
+                        'dm-sans': ['DM Sans', 'sans-serif']
+                    },
+                    colors: {
+                        primary: '#1e3a5f',
+                        secondary: '#3b82f6',
+                        accent: '#10b981',
+                        surface: '#1e293b'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'DM Sans', sans-serif; }
+        .glass { 
+            backdrop-filter: blur(20px);
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        @keyframes slideIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .slide-in { animation: slideIn 0.5s ease-out; }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 min-h-screen text-slate-100">
+    <!-- Header -->
+    <header class="glass py-6 px-6 md:px-12 sticky top-0 z-50 shadow-2xl">
+        <div class="max-w-6xl mx-auto flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 bg-gradient-to-r from-blue-500 to-emerald-500 rounded-xl flex items-center justify-center shadow-lg">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg>
+                </div>
+                <div>
+                    <h1 class="font-outfit text-2xl font-bold bg-gradient-to-r from-white to-slate-200 bg-clip-text text-transparent">AI Summarizer</h1>
+                    <p class="text-sm text-slate-400 font-dm-sans">Powered by OpenAI</p>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-4xl mx-auto px-6 md:px-12 py-12 space-y-12">
+        <!-- Input Section -->
+        <section class="glass p-8 rounded-3xl shadow-2xl slide-in">
+            <h2 class="font-outfit text-3xl font-bold text-center mb-8 bg-gradient-to-r from-white to-slate-200 bg-clip-text text-transparent">Summarize Your Content</h2>
+            
+            <!-- Tab Switcher -->
+            <div class="flex bg-slate-800/50 rounded-2xl p-1 mb-6 glass">
+                <button id="textTab" class="tab-btn flex-1 py-3 px-6 font-dm-sans font-medium rounded-xl text-slate-300 bg-slate-700/50 transition-all duration-300 active:scale-95">
+                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                    Text Input
+                </button>
+                <button id="pdfTab" class="tab-btn flex-1 py-3 px-6 font-dm-sans font-medium rounded-xl text-slate-400 transition-all duration-300 active:scale-95">
+                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                    PDF Upload
+                </button>
+            </div>
+
+            <!-- Text Input -->
+            <div id="textInput" class="input-section">
+                <textarea 
+                    id="textArea" 
+                    rows="8" 
+                    placeholder="Paste your text here or write an article to summarize... (Max 10,000 characters)"
+                    class="w-full p-6 bg-slate-800/50 border border-slate-600/50 rounded-2xl resize-vertical focus:ring-4 focus:ring-blue-500/30 focus:border-blue-500 text-lg font-dm-sans leading-relaxed"
+                ></textarea>
+                <div class="flex justify-between items-center mt-4 text-sm text-slate-400">
+                    <span id="charCount">0 / 10,000 characters</span>
+                    <button id="clearText" class="px-4 py-1 bg-slate-700/50 hover:bg-slate-600 rounded-xl transition-all">Clear</button>
+                </div>
+            </div>
+
+            <!-- PDF Upload -->
+            <div id="pdfInput" class="input-section hidden">
+                <div class="border-4 border-dashed border-slate-600/50 rounded-3xl p-12 text-center hover:border-blue-500/50 transition-all group cursor-pointer bg-slate-800/30">
+                    <input type="file" id="pdfFile" accept=".pdf" class="hidden">
+                    <svg class="w-16 h-16 mx-auto mb-4 text-slate-400 group-hover:text-blue-400 transition-all" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                    <p class="text-xl font-dm-sans mb-2 text-slate-300">Click to upload PDF</p>
+                    <p class="text-slate-500 max-w-md mx-auto">Max 10MB • Only PDF files • Drag & drop supported</p>
+                </div>
+                <div id="pdfPreview" class="mt-6 hidden bg-slate-800/50 p-6 rounded-2xl">
+                    <h4 class="font-dm-sans font-medium mb-3">📄 PDF Text Preview:</h4>
+                    <p id="pdfTextPreview" class="text-sm text-slate-300 max-h-32 overflow-y-auto whitespace-pre-wrap"></p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Action Button -->
+        <div class="glass p-6 rounded-3xl shadow-2xl slide-in">
+            <div class="flex space-x-4">
+                <select id="summaryLength" class="flex-1 px-6 py-4 bg-slate-700/50 border border-slate-600/50 rounded-2xl font-dm-sans text-lg focus:ring-4 focus:ring-blue-500/30 focus:border-blue-500">
+                    <option value="short">📝 Short (2-3 sentences)</option>
+                    <option value="medium" selected>📄 Medium (1 paragraph)</option>
+                    <option value="long">📖 Detailed (multiple points)</option>
+                </select>
+                <button id="summarizeBtn" class="px-12 py-4 bg-gradient-to-r from-blue-600 to-emerald-600 hover:from-blue-700 hover:to-emerald-700 text-xl font-bold rounded-2xl shadow-2xl hover:shadow-3xl hover:scale-105 active:scale-95 transition-all duration-300 font-outfit transform-gpu">
+                    ✨ Summarize
+                </button>
+            </div>
+        </div>
+
+        <!-- Results Section -->
+        <section id="resultsSection" class="glass p-8 rounded-3xl shadow-2xl hidden slide-in">
+            <div class="text-center mb-8">
+                <div class="w-20 h-20 mx-auto mb-4 bg-gradient-to-r from-emerald-500 to-green-600 rounded-3xl flex items-center justify-center shadow-2xl">
+                    <svg class="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                </div>
+                <h3 class="font-outfit text-2xl font-bold bg-gradient-to-r from-emerald-500 to-green-600 bg-clip-text text-transparent mb-2">Summary Generated!</h3>
+            </div>
+            
+            <div class="space-y-6">
+                <div class="grid md:grid-cols-3 gap-6 mb-8">
+                    <div class="bg-slate-800/50 p-6 rounded-2xl text-center">
+                        <div class="text-3xl font-bold text-blue-400" id="originalWords">-</div>
+                        <div class="text-sm text-slate-400 uppercase tracking-wide">Original Words</div>
+                    </div>
+                    <div class="bg-slate-800/50 p-6 rounded-2xl text-center">
+                        <div class="text-3xl font-bold text-emerald-400" id="summaryWords">-</div>
+                        <div class="text-sm text-slate-400 uppercase tracking-wide">Summary Words</div>
+                    </div>
+                    <div class="bg-slate-800/50 p-6 rounded-2xl text-center">
+                        <div class="text-3xl font-bold text-purple-400" id="reduction">-</div>
+                        <div class="text-sm text-slate-400 uppercase tracking-wide">Reduction</div>
+                    </div>
+                </div>
+                
+                <div class="bg-gradient-to-r from-slate-800/50 to-slate-700/50 p-8 rounded-3xl border-l-8 border-emerald-500 glass">
+                    <div id="summaryText" class="prose prose-invert max-w-none text-lg leading-relaxed font-dm-sans whitespace-pre-wrap"></div>
+                </div>
+                
+                <div class="glass p-6 rounded-2xl text-center">
+                    <button id="copyBtn" class="px-8 py-4 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-lg font-bold rounded-2xl shadow-2xl hover:shadow-3xl hover:scale-105 transition-all duration-300 font-outfit">
+                        📋 Copy Summary
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Loading Section -->
+        <section id="loadingSection" class="glass p-12 rounded-3xl shadow-2xl hidden text-center slide-in">
+            <div class="w-20 h-20 border-4 border-slate-700/50 border-t-blue-500 rounded-full animate-spin mx-auto mb-6"></div>
+            <h3 class="font-outfit text-2xl font-bold text-blue-400 mb-2">Generating Summary...</h3>
+            <p class="text-slate-400">Using OpenAI GPT-4o-mini</p>
+        </section>
+
+        <!-- Error Section -->
+        <section id="errorSection" class="glass p-8 rounded-3xl shadow-2xl hidden bg-red-500/10 border border-red-500/30 slide-in">
+            <div class="text-center">
+                <div class="w-16 h-16 mx-auto mb-4 bg-red-500/20 rounded-2xl flex items-center justify-center">
+                    <svg class="w-8 h-8 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                </div>
+                <h3 id="errorTitle" class="font-outfit text-xl font-bold text-red-400 mb-2">Error</h3>
+                <p id="errorMessage" class="text-slate-300 mb-6"></p>
+                <button id="retryBtn" class="px-6 py-2 bg-red-500 hover:bg-red-600 text-white font-medium rounded-xl transition-all">Try Again</button>
+            </div>
+        </section>
+    </main>
+
+    <footer class="glass py-8 mt-24 border-t border-slate-800/50">
+        <div class="max-w-4xl mx-auto px-6 md:px-12 text-center text-slate-500">
+            <p>AI Text Summarizer • Powered by OpenAI • Built with ❤️</p>
+        </div>
+    </footer>
+
+    <script>
+        // Configuration
+        const API_BASE = 'http://localhost:8000';
+        
+        // DOM Elements
+        const textTab = document.getElementById('textTab');
+        const pdfTab = document.getElementById('pdfTab');
+        const textInput = document.getElementById('textInput');
+        const pdfInput = document.getElementById('pdfInput');
+        const textArea = document.getElementById('textArea');
+        const pdfFile = document.getElementById('pdfFile');
+        const pdfPreview = document.getElementById('pdfPreview');
+        const pdfTextPreview = document.getElementById('pdfTextPreview');
+        const charCount = document.getElementById('charCount');
+        const clearText = document.getElementById('clearText');
+        const summaryLength = document.getElementById('summaryLength');
+        const summarizeBtn = document.getElementById('summarizeBtn');
+        const resultsSection = document.getElementById('resultsSection');
+        const loadingSection = document.getElementById('loadingSection');
+        const errorSection = document.getElementById('errorSection');
+        const copyBtn = document.getElementById('copyBtn');
+        const summaryText = document.getElementById('summaryText');
+
+        // State
+        let currentInputType = 'text';
+        let currentPdfText = '';
+
+        // Tab switching
+        textTab.addEventListener('click', () => switchTab('text'));
+        pdfTab.addEventListener('click', () => switchTab('pdf'));
+
+        function switchTab(type) {
+            currentInputType = type;
+            textTab.classList.toggle('bg-slate-700/50', type !== 'text');
+            textTab.classList.toggle('text-slate-300', type === 'text');
+            pdfTab.classList.toggle('bg-slate-700/50', type === 'pdf');
+            pdfTab.classList.toggle('text-slate-300', type === 'pdf');
+            
+            textInput.classList.toggle('hidden', type !== 'text');
+            pdfInput.classList.toggle('hidden', type !== 'pdf');
+        }
+
+        // Text input handling
+        textArea.addEventListener('input', updateCharCount);
+        clearText.addEventListener('click', () => {
+            textArea.value = '';
+            updateCharCount();
+        });
+
+        function updateCharCount() {
+            const count = textArea.value.length;
+            charCount.textContent = `${count} / 10,000 characters`;
+            if (count > 10000) charCount.classList.add('text-red-400');
+            else charCount.classList.remove('text-red-400');
+        }
+
+        // PDF handling
+        pdfFile.addEventListener('change', handlePdfUpload);
+
+        const pdfDropZone = pdfInput.querySelector('.group');
+        pdfDropZone.addEventListener('click', () => pdfFile.click());
+        pdfDropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            pdfDropZone.classList.add('border-blue-500/50', 'bg-blue-500/10');
+        });
+        pdfDropZone.addEventListener('dragleave', () => {
+            pdfDropZone.classList.remove('border-blue-500/50', 'bg-blue-500/10');
+        });
+        pdfDropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            pdfDropZone.classList.remove('border-blue-500/50', 'bg-blue-500/10');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) pdfFile.files = files;
+            handlePdfUpload();
+        });
+
+        async function handlePdfUpload() {
+            const file = pdfFile.files[0];
+            if (!file) return;
+
+            if (!file.name.endsWith('.pdf')) {
+                showError('Please upload a PDF file only.');
+                return;
+            }
+
+            if (file.size > 10 * 1024 * 1024) {
+                showError('PDF file must be under 10MB.');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('max_length', summaryLength.value);
+
+            try {
+                showLoading();
+                const response = await fetch(`${API_BASE}/api/summarize-pdf`, {
+                    method: 'POST',
+                    body: formData
+                });
+                const result = await response.json();
+                showResults(result);
+            } catch (error) {
+                showError('Failed to process PDF. Please try again.');
+            }
+        }
+
+        // Main summarize function
+        summarizeBtn.addEventListener('click', handleSummarize);
+
+        async function handleSummarize() {
+            const input = currentInputType === 'text' ? textArea.value.trim() : currentPdfText;
+            
+            if (!input) {
+                showError('Please enter text or upload a PDF first.');
+                return;
+            }
+
+            if (input.length > 10000) {
+                showError('Input too long. Max 10,000 characters.');
+                return;
+            }
+
+            summarizeBtn.disabled = true;
+            summarizeBtn.innerHTML = '⏳ Processing...';
+
+            try {
+                showLoading();
+                
+                const response = await fetch(`${API_BASE}/api/summarize-text`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        text: input,
+                        max_length: summaryLength.value
+                    })
+                });
+
+                if (!response.ok) {
+                    const error = await response.text();
+                    throw new Error(error || 'API error');
+                }
+
+                const result = await response.json();
+                showResults(result);
+            } catch (error) {
+                console.error(error);
+                showError('Summarization failed. Check if backend is running at http://localhost:8000');
+            } finally {
+                summarizeBtn.disabled = false;
+                summarizeBtn.innerHTML = '✨ Summarize';
+            }
+        }
+
+        // UI State Management
+        function showLoading() {
+            hideAllSections();
+            loadingSection.classList.remove('hidden');
+        }
+
+        function showResults(data) {
+            hideAllSections();
+            resultsSection.classList.remove('hidden');
+            
+            const reduction = ((1 - data.summary_length / data.original_length) * 100).toFixed(1);
+            
+            document.getElementById('originalWords').textContent = data.original_length.toLocaleString();
+            document.getElementById('summaryWords').textContent = data.summary_length.toLocaleString();
+            document.getElementById('reduction').textContent = `${reduction}%`;
+            summaryText.textContent = data.summary;
+        }
+
+        function showError(message, title = 'Error') {
+            hideAllSections();
+            errorSection.classList.remove('hidden');
+            document.getElementById('errorTitle').textContent = title;
+            document.getElementById('errorMessage').textContent = message;
+        }
+
+        function hideAllSections() {
+            resultsSection.classList.add('hidden');
+            loadingSection.classList.add('hidden');
+            errorSection.classList.add('hidden');
+        }
+
+        // Copy functionality
+        copyBtn.addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(summaryText.textContent);
+                const original = copyBtn.innerHTML;
+                copyBtn.innerHTML = '✅ Copied!';
+                copyBtn.classList.add('bg-green-600');
+                setTimeout(() => {
+                    copyBtn.innerHTML = original;
+                    copyBtn.classList.remove('bg-green-600');
+                }, 2000);
+            } catch (err) {
+                showError('Failed to copy. Please select and copy manually.');
+            }
+        });
+
+        retryBtn.addEventListener('click', hideAllSections);
+
+        // Initialize
+        updateCharCount();
+    </script>
+</body>
+</html>
