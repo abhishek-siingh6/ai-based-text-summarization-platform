@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: ai-project-backend
+    env: python
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: uvicorn backend.main_demo:app --host 0.0.0.0 --port 8000
+    # Render runs builds/deploys from the repo root by default.
+    # We expose 8000 for the FastAPI service.
+    plan: free
+    healthCheckPath: /docs
+    autoDeploy: true
+
+  - type: web
+    name: ai-project-frontend
+    env: node
+    buildCommand: cd frontend && npm install && npm run build
+    startCommand: cd frontend && npm start
+    plan: free
+    autoDeploy: true
+
